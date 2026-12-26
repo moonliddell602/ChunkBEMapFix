@@ -5,6 +5,8 @@
 它把 `ChunkAccess` 里两个普通的 `HashMap` 换成 `ConcurrentHashMap`，用来缓解异步/多线程区块逻辑与主线程同时访问方块实体表时出现的 `ConcurrentModificationException` 和 `HashMap.keysToArray` 越界崩溃。
 
 > 这是**并发安全缓解补丁**，不是对异步区块代码的根因修复。请先读完[适用范围与限制](#适用范围与限制)。
+>
+> **1.0.1 更新**：在 jar 根目录补上 `pack.mcmeta`（`pack_format` 15），修复 Forge 启动时提示“未能加载有效的 ResourcePackInfo”（`fml.modloading.brokenresources`）的模组加载警告。Mixin 修复逻辑与 1.0.0 相同。
 
 ## 针对的崩溃
 
@@ -66,7 +68,8 @@ public abstract class ChunkAccessMixin {
 ## 安装
 
 1. 关闭 Minecraft（单人：先退出世界；服务器：停服并备份世界目录）。
-2. 把 `ChunkBEMapFix-1.0.0-forge-1.20.1.jar` 放进对应 Forge 1.20.1 实例（或服务端）的 `mods` 文件夹。客户端和服务端都用同一个 jar。
+2. 把 `ChunkBEMapFix-1.0.1-forge-1.20.1.jar` 放进对应 Forge 1.20.1 实例（或服务端）的 `mods` 文件夹。客户端和服务端都用同一个 jar。
+   如果之前装过 1.0.0，请先移走旧的 `ChunkBEMapFix-1.0.0-forge-1.20.1.jar`，只保留 1.0.1，避免同一模组出现两份。
 3. 启动。无需配置、无需额外依赖模组；Forge 的 Mixin 会自动加载。
 4. 启动日志可搜索 `chunkbemapfix`。若设置 `-Dmixin.debug.export=true`，可在 `.mixin.out` 中看到改写后的 `ChunkAccess` 类用于诊断。
 
@@ -89,21 +92,21 @@ public abstract class ChunkAccessMixin {
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 `
   -Libraries "$env:APPDATA\.minecraft\libraries" `
   -JdkHome "C:\Program Files\Java\jdk-17" `
-  -Version 1.0.0 -MinecraftVersion 1.20.1 -ForgeVersion 47.4.10
+  -Version 1.0.1 -MinecraftVersion 1.20.1 -ForgeVersion 47.4.10
 ```
 
-产物：`dist\ChunkBEMapFix-1.0.0-forge-1.20.1.jar`。脚本会自动调用 `scripts/verify.ps1` 检查 jar 条目、清单、`mods.toml`、Mixin JSON 和 class 版本（Java 17，major 61）。
+产物：`dist\ChunkBEMapFix-1.0.1-forge-1.20.1.jar`。脚本会自动调用 `scripts/verify.ps1` 检查 jar 条目、清单、`mods.toml`、Mixin JSON 和 class 版本（Java 17，major 61）。
 
 单独复验固定哈希：
 
 ```powershell
 .\scripts\verify.ps1 `
-  -Jar .\dist\ChunkBEMapFix-1.0.0-forge-1.20.1.jar `
-  -ExpectedVersion 1.0.0 `
-  -ExpectedSha256 b902094086b659d60a63e414fd716e44a7039aad1e7a85bdc353a5fe586377d0
+  -Jar .\dist\ChunkBEMapFix-1.0.1-forge-1.20.1.jar `
+  -ExpectedVersion 1.0.1 `
+  -ExpectedSha256 b5298a3f5e36255381171171ce06175bf50c67a7028757b1144d72a94d26cf34
 ```
 
-注意：`src/main/resources/META-INF/mods.toml` 中的 `version="1.0.0"` 目前是静态文本；发新版本时需同时修改它和构建命令的 `-Version`，否则 `verify.ps1` 会因版本不一致而失败。
+注意：`src/main/resources/META-INF/mods.toml` 中的 `version="1.0.1"` 目前是静态文本；发新版本时需同时修改它和构建命令的 `-Version`，否则 `verify.ps1` 会因版本不一致而失败。
 
 ### 生成 Release 压缩包
 
@@ -113,11 +116,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package-release.ps
   -JdkHome "C:\Program Files\Java\jdk-17"
 ```
 
-产物：`dist\ChunkBEMapFix-1.0.0-release.zip`，顶层目录 `ChunkBEMapFix-1.0.0/`，包含：
+产物：`dist\ChunkBEMapFix-1.0.1-release.zip`，顶层目录 `ChunkBEMapFix-1.0.1/`，包含：
 
 ```text
-ChunkBEMapFix-1.0.0/
-├─ ChunkBEMapFix-1.0.0-forge-1.20.1.jar
+ChunkBEMapFix-1.0.1/
+├─ ChunkBEMapFix-1.0.1-forge-1.20.1.jar
 ├─ SHA256SUMS.txt
 ├─ README.md
 ├─ LICENSE
@@ -146,6 +149,7 @@ ChunkBEMapFix/
 │     │  └─ mixin/ChunkAccessMixin.java
 │     └─ resources/
 │        ├─ META-INF/mods.toml
+│        ├─ pack.mcmeta
 │        └─ chunkbemapfix.mixins.json
 ├─ scripts/
 │  ├─ build.ps1               确定性构建（javac + jar）
@@ -165,7 +169,7 @@ ChunkBEMapFix/
 ```bash
 git remote add origin <你的仓库地址>
 git push -u origin main
-git push origin v1.0.0
+git push origin v1.0.1
 ```
 
 如果从源码压缩包重新开始：
@@ -173,22 +177,23 @@ git push origin v1.0.0
 ```bash
 git init -b main
 git add .
-git commit -m "ChunkBEMapFix 1.0.0"
-git tag -a v1.0.0 -m "ChunkBEMapFix 1.0.0"
+git commit -m "ChunkBEMapFix 1.0.1"
+git tag -a v1.0.1 -m "ChunkBEMapFix 1.0.1"
 git remote add origin <你的仓库地址>
 git push -u origin main
-git push origin v1.0.0
+git push origin v1.0.1
 ```
 
-然后在托管平台的 Releases 页面新建 `v1.0.0`，上传 `dist/ChunkBEMapFix-1.0.0-release.zip`（或直接上传 release 目录中的 jar 与说明文件），把本次源码提交作为版本对应点即可。
+然后在托管平台的 Releases 页面新建 `v1.0.1`，上传 `dist/ChunkBEMapFix-1.0.1-release.zip`（或直接上传 release 目录中的 jar 与说明文件），把本次源码提交作为版本对应点即可。
 
 ## 已验证与未验证
 
 已做：
 
-- 两次干净构建得到完全相同的 SHA-256：`b902094086b659d60a63e414fd716e44a7039aad1e7a85bdc353a5fe586377d0`。
+- 两次干净构建得到完全相同的 SHA-256：`b5298a3f5e36255381171171ce06175bf50c67a7028757b1144d72a94d26cf34`。
 - `scripts/verify.ps1` 检查 jar 条目、清单、元数据、Mixin 配置、Java 17 字节码全部通过。
 - 隔离临时目录启动 Forge 引导流程，最终 jar 被加载；Mixin 导出类中确认 `ChunkAccess.<init>` 调用了补丁处理器，且两个 `Map` 改为 `ConcurrentHashMap`。
+- 1.0.1 的 `pack.mcmeta` 直接经 Forge 1.20.1 自己的 `Pack.m_245429_` / `PathPackResources` 解析：客户端资源与服务端数据均返回非空 `Pack`；没有该文件的 1.0.0 对两者均返回 `null`，复现了原警告的触发条件。1.0.1 的两个 class 与已验证的 1.0.0 字节一致。
 
 未做 / 未能在这台机器完成：
 

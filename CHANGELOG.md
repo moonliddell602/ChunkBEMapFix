@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.1] - 2026-12-27
+
+### Fixed
+
+- Added `pack.mcmeta` (`pack.pack_format` 15) at the jar root. Forge 1.20.1 now accepts the mod file as a mod resource pack and no longer emits the `fml.modloading.brokenresources` warning ("failed to load a valid ResourcePackInfo") seen when loading 1.0.0.
+- No Mixin or Java changes; the two compiled classes are byte-for-byte identical to 1.0.0. Replace the 1.0.0 jar with 1.0.1 instead of keeping both.
+
+### Changed
+
+- `scripts/build.ps1`, `scripts/package-release.ps1` and `scripts/verify.ps1` now default to 1.0.1; `mods.toml` was bumped to match.
+- `scripts/verify.ps1` now requires `pack.mcmeta` and validates its JSON, `pack.pack_format` 15 and non-empty description.
+- `scripts/package-release.ps1 -SkipBuild` now explicitly loads `System.IO.Compression`, so repackaging an existing jar works without a prior in-process build.
+
+### Verification summary
+
+- Clean build SHA-256: `b5298a3f5e36255381171171ce06175bf50c67a7028757b1144d72a94d26cf34` (3342 bytes).
+- Direct call to Forge 1.20.1 `Pack.m_245429_` with `PathPackResources`: 1.0.0 returns `null` for `CLIENT_RESOURCES` and `SERVER_DATA` (triggering `Missing metadata in pack`), while 1.0.1 returns a non-null `Pack` for both.
+- `scripts/verify.ps1` passes with six file entries including `pack.mcmeta`.
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

@@ -5,16 +5,17 @@ Validates the contents and metadata of a built ChunkBEMapFix jar.
 
 .DESCRIPTION
 Checks the exact entry list, manifest, mods.toml fields, mixin config JSON,
-class file major version (Java 17 = 61), required Mixin constant-pool entries,
-and optionally a supplied SHA-256 digest. This is a static jar verification;
-the Forge runtime injection test is documented in docs/VERIFICATION.md.
+pack.mcmeta (pack_format 15 and a non-empty description), class file major
+version (Java 17 = 61), required Mixin constant-pool entries, and optionally a
+supplied SHA-256 digest. This is a static jar verification; the Forge runtime
+injection test is documented in docs/VERIFICATION.md.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
     [string]$Jar,
 
-    [string]$ExpectedVersion = "1.0.0",
+    [string]$ExpectedVersion = "1.0.1",
 
     [string]$ExpectedSha256 = ""
 )
@@ -59,6 +60,7 @@ $expectedEntries = @(
     "META-INF/MANIFEST.MF",
     "META-INF/mods.toml",
     "chunkbemapfix.mixins.json",
+    "pack.mcmeta",
     "dev/chunkbemapfix/ChunkBEMapFix.class",
     "dev/chunkbemapfix/mixin/ChunkAccessMixin.class"
 )
@@ -107,6 +109,30 @@ foreach ($pattern in $tomlPatterns) {
 }
 if ($toml -match 'example\.invalid|Local build') {
     throw "mods.toml still contains placeholder metadata."
+}
+
+$packJson = $utf8.GetString($entries["pack.mcmeta"])
+try {
+    $pack = $packJson | ConvertFrom-Json
+}
+catch {
+    throw "pack.mcmeta is not valid JSON: $($_.Exception.Message)"
+}
+$packProperty = $pack.PSObject.Properties["pack"]
+if ($null -eq $packProperty) {
+    throw "pack.mcmeta is missing the top-level pack object."
+}
+$packSection = $packProperty.Value
+$formatProperty = $packSection.PSObject.Properties["pack_format"]
+$descriptionProperty = $packSection.PSObject.Properties["description"]
+if ($null -eq $formatProperty -or $null -eq $descriptionProperty) {
+    throw "pack.mcmeta must define pack.pack_format and pack.description."
+}
+if ([int]$formatProperty.Value -ne 15) {
+    throw "pack.mcmeta pack_format must be 15 for Minecraft 1.20.1, got $($formatProperty.Value)."
+}
+if ($descriptionProperty.Value -isnot [string] -or [string]::IsNullOrWhiteSpace([string]$descriptionProperty.Value)) {
+    throw "pack.mcmeta pack.description must be a non-empty string."
 }
 
 $mixinsJson = $utf8.GetString($entries["chunkbemapfix.mixins.json"])
@@ -166,7 +192,8 @@ foreach ($token in $mixinTokens) {
 }
 
 Write-Host "VERIFIED: $jarPath"
-Write-Host "  entries  : $($entries.Count) (manifest, mods.toml, mixin config, 2 classes)"
+Write-Host "  entries  : $($entries.Count) (manifest, mods.toml, mixin config, pack.mcmeta, 2 classes)"
 Write-Host "  metadata : modId=chunkbemapfix version=$ExpectedVersion license=MIT"
+Write-Host "  resource : pack_format=15 description=$($descriptionProperty.Value)"
 Write-Host "  classes  : Java 17 major version 61; Mixin/Inject SRG tokens present"
 Write-Host "  SHA-256  : $actualSha"

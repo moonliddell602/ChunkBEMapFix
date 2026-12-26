@@ -14,7 +14,7 @@ It intentionally does NOT contain source files or build intermediates.
 param(
     [string]$Libraries = "",
     [string]$JdkHome = "",
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [string]$MinecraftVersion = "1.20.1",
     [string]$ForgeVersion = "47.4.10",
     [switch]$SkipBuild
@@ -23,6 +23,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+Add-Type -AssemblyName System.IO.Compression
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if (-not $SkipBuild) {

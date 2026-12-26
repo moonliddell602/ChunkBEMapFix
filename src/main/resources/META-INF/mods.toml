@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="chunkbemapfix"
-version="1.0.0"
+version="1.0.1"
 displayName="Chunk BE Map Fix"
 authors="ChunkBEMapFix contributors"
 description='''Replaces the non-thread-safe HashMap instances used for ChunkAccess block-entity storage with ConcurrentHashMap. Intended to mitigate ConcurrentModificationException and HashMap.keysToArray ArrayIndexOutOfBoundsException when threaded world generation mods access those maps concurrently. This is a concurrency-safety mitigation, not a full fix for racing world-generation code.'''

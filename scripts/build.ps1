@@ -30,7 +30,7 @@ Forge version whose libraries are used for compilation. Defaults to 47.4.10.
 param(
     [string]$Libraries = "",
     [string]$JdkHome = "",
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [string]$MinecraftVersion = "1.20.1",
     [string]$ForgeVersion = "47.4.10",
     [switch]$SkipVerify
